@@ -1,0 +1,40 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="citizenfix"
+version="1.0.0"
+displayName="Citizen Fix"
+authors="Ishawakiii"
+description='''
+Correctifs du serveur Citizen.
+- Epic Fight 21.13.5 : empêche le plantage des combos (« Can't modify a const variable ») qui laissait les joueurs bloqués.
+- Commande /debloquer (joueurs PC) : relâche toutes les touches, comme « Réinitialiser les touches ».
+'''
+# Pas obligatoire chez les joueurs : le serveur accepte les joueurs qui ne l'ont pas.
+displayTest="IGNORE_ALL_VERSION"
+
+[[mixins]]
+config="citizenfix.mixins.json"
+
+[[dependencies.citizenfix]]
+    modId="neoforge"
+    type="required"
+    versionRange="[21.1.215,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.citizenfix]]
+    modId="minecraft"
+    type="required"
+    versionRange="[1.21.1,1.21.2)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.citizenfix]]
+    modId="epicfight"
+    type="optional"
+    versionRange="[21.0,)"
+    ordering="AFTER"
+    side="BOTH"

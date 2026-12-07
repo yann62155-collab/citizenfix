@@ -1,0 +1,42 @@
+name: Compiler le JAR
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew build --no-daemon
+      - name: Vérifier la cible du correctif dans Epic Fight 21.13.5
+        run: |
+          J=$(find ~/.gradle -name 'epic-fight-21.13.5*.jar' | head -1)
+          echo "Jar Epic Fight : $J"
+          mkdir -p efx && cd efx && unzip -q -o "$J" 'yesman/epicfight/skill/common/ComboAttacks.class'
+          javap -c -p yesman/epicfight/skill/common/ComboAttacks.class | grep -n 'AnimationVariables.put' | tee put.txt
+          grep -q 'AnimationVariables.put:(Lyesman/epicfight/api/animation/AnimationVariables$IndependentVariableKey;Lyesman/epicfight/api/asset/AssetAccessor;Ljava/lang/Object;)V' put.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: citizenfix-jar
+          path: build/libs/*.jar
+      - name: Publier le .jar
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: Citizen Fix (build ${{ github.run_number }})
+          body: |
+            À mettre dans le dossier mods du SERVEUR (correctif Epic Fight).
+            Conseillé aussi chez les joueurs PC (Citizen Updater) pour la commande /debloquer.
+          files: build/libs/citizenfix-*.jar
+          make_latest: true
