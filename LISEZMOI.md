@@ -1,0 +1,8 @@
+# Citizen Fix
+
+Correctifs du serveur Citizen (NeoForge 21.1.215 / Minecraft 1.21.1).
+
+- **Epic Fight 21.13.5** : les combos plantaient parfois côté serveur (« Can't modify a const variable »), ce qui laissait le joueur bloqué : il pouvait marcher mais plus attaquer, casser ou ouvrir quoi que ce soit. Le correctif évite ce plantage. Quand il agit, le serveur écrit `Citizen Fix : combo Epic Fight corrigé pour <joueur>` dans ses logs.
+- **/debloquer** (joueurs PC) : relâche toutes les touches, comme « Réinitialiser les touches », sans toucher aux réglages.
+
+Installation : `mods/` du serveur (obligatoire pour le correctif) et Citizen Updater pour les joueurs PC (pour /debloquer). Les joueurs qui ne l'ont pas peuvent quand même se connecter.
