@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 
 /**
  * WorldGuard (port NeoForge de.kuro.worldguard) ne doit pas empêcher :
- *  - de monter sur un dragon, dans un véhicule (avion, dirigeable...) ou de s'asseoir sur un siège ;
+ *  - de monter sur un dragon, dans un véhicule (avion, dirigeable...), de s'asseoir sur un siège, d'utiliser un support d'armure ;
  *  - les arbres de pousser.
  * Le reste de la protection (casser, poser, coffres...) n'est pas touché. Les règles de Citizen Factions
  * (qui peut monter quel dragon) et de Citizen Métiers s'appliquent toujours : elles ne passent pas par WorldGuard.
@@ -90,6 +90,8 @@ final class WorldGuardCompat {
         if (any(w, "GROW", "GROWTH", "SAPLING", "TREE", "TREES")) return true;
         // monter / descendre / s'asseoir
         if (any(w, "RIDE", "RIDING", "MOUNT", "VEHICLE", "SIT", "SEAT")) return true;
+        // supports d'armure : mettre / reprendre son équipement
+        if (w.contains("ARMOR") && w.contains("STAND")) return true;
         // interaction avec une entité : seulement dragons, véhicules et sièges
         Entity target = entityOf(e);
         if (target != null && any(w, "ENTITY", "INTERACT", "USE")) return isRideable(target);
@@ -117,6 +119,7 @@ final class WorldGuardCompat {
 
     private static boolean isRideable(Entity en) {
         if (en instanceof VehicleEntity) return true; // bateaux, wagonnets
+        if (en instanceof net.minecraft.world.entity.decoration.ArmorStand) return true; // supports d'armure
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(en.getType());
         String ns = id.getNamespace(), path = id.getPath();
         return ns.equals("iceandfire") && path.contains("dragon")
