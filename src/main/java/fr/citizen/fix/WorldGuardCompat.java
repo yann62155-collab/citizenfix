@@ -52,7 +52,8 @@ final class WorldGuardCompat {
             if (actions != null) CitizenFix.LOGGER.info("Citizen Fix : actions WorldGuard connues : {}", java.util.Arrays.toString(actions));
         } catch (Throwable ignored) { }
         try {
-            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, (Class) ev, (Consumer<Object>) WorldGuardCompat::onDecision);
+            Consumer handler = (Consumer<Object>) WorldGuardCompat::onDecision;
+            NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, true, (Class) ev, handler);
             registered = true;
             CitizenFix.LOGGER.info("Citizen Fix : accroché à WorldGuard (montures, sièges, arbres).");
         } catch (Throwable t) {
