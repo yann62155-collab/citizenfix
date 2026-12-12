@@ -18,6 +18,7 @@ public final class CitizenFix {
         if (FMLEnvironment.dist == Dist.CLIENT) {
             NeoForge.EVENT_BUS.addListener(DebloquerCommand::register);
         }
-        LOGGER.info("Citizen Fix chargé (correctif combos Epic Fight + /debloquer).");
+        WorldGuardCompat.init();
+        LOGGER.info("Citizen Fix chargé (combos Epic Fight, /debloquer, montures/sièges/arbres malgré WorldGuard).");
     }
 }
