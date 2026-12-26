@@ -19,7 +19,7 @@ import java.util.function.Consumer;
 
 /**
  * WorldGuard (port NeoForge de.kuro.worldguard) ne doit pas empêcher :
- *  - de monter sur un dragon, dans un véhicule (avion, dirigeable...), de s'asseoir sur un siège, d'utiliser un support d'armure ;
+ *  - de nourrir, apprivoiser ou monter un dragon (Book of Dragons, Ice and Fire), de monter dans un véhicule (avion, dirigeable...), de s'asseoir sur un siège, d'utiliser un support d'armure ;
  *  - les arbres de pousser.
  * Le reste de la protection (casser, poser, coffres...) n'est pas touché. Les règles de Citizen Factions
  * (qui peut monter quel dragon) et de Citizen Métiers s'appliquent toujours : elles ne passent pas par WorldGuard.
@@ -94,7 +94,9 @@ final class WorldGuardCompat {
         if (w.contains("ARMOR") && w.contains("STAND")) return true;
         // interaction avec une entité : seulement dragons, véhicules et sièges
         Entity target = entityOf(e);
-        if (target != null && any(w, "ENTITY", "INTERACT", "USE")) return isRideable(target);
+        // dragons (Book of Dragons, Ice and Fire) : nourrir, apprivoiser, donner des ordres... mais pas les frapper
+        if (target != null && isDragon(target) && !any(w, "ATTACK", "DAMAGE", "HURT", "KILL", "PVP", "PVE")) return true;
+        if (target != null && any(w, "ENTITY", "INTERACT", "USE", "FEED", "TAME", "BREED")) return isRideable(target);
         // clic sur un bloc siège (Create...)
         if (any(w, "USE", "INTERACT")) {
             Object pos = call(e, "getPos"), lvl = call(e, "getLevel");
@@ -122,9 +124,15 @@ final class WorldGuardCompat {
         if (en instanceof net.minecraft.world.entity.decoration.ArmorStand) return true; // supports d'armure
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(en.getType());
         String ns = id.getNamespace(), path = id.getPath();
-        return ns.equals("iceandfire") && path.contains("dragon")
+        return ns.equals("bookofdragons")
+                || ns.equals("iceandfire") && path.contains("dragon")
                 || ns.equals("immersive_aircraft")
                 || path.contains("seat") || path.contains("dragon") || path.contains("airship") || path.contains("contraption");
+    }
+
+    private static boolean isDragon(Entity en) {
+        ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(en.getType());
+        return id.getNamespace().equals("bookofdragons") || id.getPath().contains("dragon");
     }
 
     private static boolean isSeat(ResourceLocation id) {
