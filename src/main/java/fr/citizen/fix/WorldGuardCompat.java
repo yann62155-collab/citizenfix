@@ -19,7 +19,8 @@ import java.util.function.Consumer;
 
 /**
  * WorldGuard (port NeoForge de.kuro.worldguard) ne doit pas empêcher :
- *  - de nourrir, apprivoiser ou monter un dragon (Book of Dragons, Ice and Fire), de monter dans un véhicule (avion, dirigeable...), de s'asseoir sur un siège, d'utiliser un support d'armure ;
+ *  - quoi que ce soit avec les dragons (Book of Dragons, Ice and Fire) : nourrir, monter, combattre, éclosion des œufs ;
+ *  - de monter dans un véhicule (avion, dirigeable...), de s'asseoir sur un siège, d'utiliser un support d'armure ;
  *  - les arbres de pousser.
  * Le reste de la protection (casser, poser, coffres...) n'est pas touché. Les règles de Citizen Factions
  * (qui peut monter quel dragon) et de Citizen Métiers s'appliquent toujours : elles ne passent pas par WorldGuard.
@@ -94,8 +95,12 @@ final class WorldGuardCompat {
         if (w.contains("ARMOR") && w.contains("STAND")) return true;
         // interaction avec une entité : seulement dragons, véhicules et sièges
         Entity target = entityOf(e);
-        // dragons (Book of Dragons, Ice and Fire) : nourrir, apprivoiser, donner des ordres... mais pas les frapper
-        if (target != null && isDragon(target) && !any(w, "ATTACK", "DAMAGE", "HURT", "KILL", "PVP", "PVE")) return true;
+        // dragons (Book of Dragons, Ice and Fire) : tout est permis, qu'ils subissent l'action ou qu'ils la fassent
+        // (nourrir, apprivoiser, combattre, attaquer joueurs et dragons, éclore / apparaître)
+        if (target != null && isDragon(target)) return true;
+        if (call(e, "getActor") instanceof Entity actor && isDragon(actor)) return true;
+        if (actorDragon(e)) return true;
+        if (any(w, "SPAWN", "SPAWNING", "HATCH", "EGG") && eggOrDragonAt(e)) return true;
         if (target != null && any(w, "ENTITY", "INTERACT", "USE", "FEED", "TAME", "BREED")) return isRideable(target);
         // clic sur un bloc siège (Create...)
         if (any(w, "USE", "INTERACT")) {
@@ -128,6 +133,24 @@ final class WorldGuardCompat {
                 || ns.equals("iceandfire") && path.contains("dragon")
                 || ns.equals("immersive_aircraft")
                 || path.contains("seat") || path.contains("dragon") || path.contains("airship") || path.contains("contraption");
+    }
+
+    /** Le dragon peut aussi être transmis comme source ou attaquant (souffle, morsure). */
+    private static boolean actorDragon(Object e) {
+        for (String m : new String[]{"getAttacker", "getSource", "getSourceEntity", "getCause", "getSpawnedEntity"}) {
+            if (call(e, m) instanceof Entity en && isDragon(en)) return true;
+        }
+        return false;
+    }
+
+    /** Apparition d'un dragon ou éclosion d'un œuf Book of Dragons. */
+    private static boolean eggOrDragonAt(Object e) {
+        Object pos = call(e, "getPos"), lvl = call(e, "getLevel");
+        if (pos instanceof BlockPos p && lvl instanceof Level level) {
+            ResourceLocation id = BuiltInRegistries.BLOCK.getKey(level.getBlockState(p).getBlock());
+            if (id != null && id.getNamespace().equals("bookofdragons")) return true;
+        }
+        return false;
     }
 
     private static boolean isDragon(Entity en) {
