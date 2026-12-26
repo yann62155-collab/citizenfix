@@ -5,7 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "EpicFightComboAttacksMixin",
-    "EntityFiniteMotionMixin"
+    "EntityFiniteMotionMixin",
+    "KeepAliveTimeoutMixin",
+    "LoginTimeoutMixin"
   ],
   "injectors": {
     "defaultRequire": 0
