@@ -19,7 +19,11 @@ public final class CitizenFix {
             NeoForge.EVENT_BUS.addListener(DebloquerCommand::register);
         }
         WorldGuardCompat.init();
-        if (FMLEnvironment.dist == Dist.DEDICATED_SERVER) ConnexionLente.init();
-        LOGGER.info("Citizen Fix chargé (combos Epic Fight, /debloquer, montures/sièges/arbres malgré WorldGuard, connexions lentes).");
+        if (FMLEnvironment.dist == Dist.DEDICATED_SERVER) {
+            ConnexionLente.init();
+            MemoireServeur.init();
+            SansLivreArs.init();
+        }
+        LOGGER.info("Citizen Fix chargé (combos Epic Fight, /debloquer, montures/sièges/arbres malgré WorldGuard, connexions lentes, mémoire du serveur, sans livre d'Ars Nouveau).");
     }
 }
