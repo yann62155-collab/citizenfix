@@ -12,15 +12,18 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Le livre d'Ars Nouveau (Worn Notebook) n'existe pas sur Citizen :
- *  - sa recette est retirée au démarrage et à chaque /reload ;
- *  - celui qu'Ars Nouveau donne à la connexion est repris aussitôt (ainsi que ceux déjà dans l'inventaire).
+ * Ars Nouveau ne se fabrique pas sur Citizen :
+ *  - toutes ses recettes (établi, four, appareil d'enchantement, glyphes, imprégnation...) et toutes celles
+ *    qui donnent un objet Ars Nouveau sont retirées au démarrage et à chaque /reload ;
+ *  - tous les objets Ars Nouveau sont retirés de l'inventaire des joueurs, à la connexion (dont le livre
+ *    donné à l'arrivée) puis toutes les 5 secondes.
  * Sans Ars Nouveau, rien n'est fait.
  */
 final class SansLivreArs {
@@ -32,6 +35,7 @@ final class SansLivreArs {
         NeoForge.EVENT_BUS.addListener(SansLivreArs::onDemarrage);
         NeoForge.EVENT_BUS.addListener(SansLivreArs::onReload);
         NeoForge.EVENT_BUS.addListener(SansLivreArs::onConnexion);
+        NeoForge.EVENT_BUS.addListener(SansLivreArs::onTick);
     }
 
     private static Item livre() {
@@ -61,7 +65,9 @@ final class SansLivreArs {
             } catch (Throwable t) {
                 res = ItemStack.EMPTY;
             }
-            if (!res.isEmpty() && res.is(livre)) {
+            boolean ars = r.id().getNamespace().equals("ars_nouveau")
+                    || !res.isEmpty() && BuiltInRegistries.ITEM.getKey(res.getItem()).getNamespace().equals("ars_nouveau");
+            if (ars) {
                 retirees++;
             } else {
                 garder.add(r);
@@ -69,21 +75,40 @@ final class SansLivreArs {
         }
         if (retirees > 0) {
             rm.replaceRecipes(garder);
-            CitizenFix.LOGGER.info("Citizen Fix : {} recette(s) du livre d'Ars Nouveau retirée(s).", retirees);
+            CitizenFix.LOGGER.info("Citizen Fix : {} recette(s) d'Ars Nouveau retirée(s).", retirees);
+        }
+    }
+
+    private static boolean estArs(ItemStack s) {
+        return !s.isEmpty() && BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace().equals("ars_nouveau");
+    }
+
+    /** Retire tous les objets Ars Nouveau de l'inventaire (sac, armure, main secondaire, grille de craft). */
+    private static void vider(ServerPlayer sp) {
+        int n = sp.getInventory().clearOrCountMatchingItems(SansLivreArs::estArs, -1, sp.inventoryMenu.getCraftSlots());
+        if (estArs(sp.containerMenu.getCarried())) {
+            n += sp.containerMenu.getCarried().getCount();
+            sp.containerMenu.setCarried(ItemStack.EMPTY);
+        }
+        if (n > 0) {
+            sp.containerMenu.broadcastChanges();
+            sp.inventoryMenu.broadcastChanges();
+            CitizenFix.LOGGER.info("Citizen Fix : {} objet(s) Ars Nouveau retiré(s) à {}.", n, sp.getGameProfile().getName());
         }
     }
 
     private static void onConnexion(PlayerEvent.PlayerLoggedInEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer sp)) return;
-        Item livre = livre();
-        if (livre == null) return;
-        // Ars Nouveau donne le livre pendant cette même connexion : on vérifie au tick suivant
-        sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount() + 1, () -> {
-            int n = sp.getInventory().clearOrCountMatchingItems(s -> s.is(livre), -1, sp.inventoryMenu.getCraftSlots());
-            if (n > 0) {
-                sp.inventoryMenu.broadcastChanges();
-                CitizenFix.LOGGER.info("Citizen Fix : livre d'Ars Nouveau retiré à {}.", sp.getGameProfile().getName());
-            }
-        }));
+        if (!(event.getEntity() instanceof ServerPlayer sp) || livre() == null) return;
+        // Ars Nouveau donne son livre pendant cette même connexion : on vérifie au tick suivant
+        sp.server.tell(new net.minecraft.server.TickTask(sp.server.getTickCount() + 1, () -> vider(sp)));
+    }
+
+    private static int compteur;
+
+    /** Toutes les 5 secondes : un objet ramassé ou sorti d'un coffre disparaît aussi. */
+    private static void onTick(ServerTickEvent.Post event) {
+        if (++compteur < 100 || livre() == null) return;
+        compteur = 0;
+        for (ServerPlayer sp : event.getServer().getPlayerList().getPlayers()) vider(sp);
     }
 }
