@@ -77,8 +77,9 @@ final class WorldGuardCompat {
             if (shouldAllow(e, action)) {
                 e.getClass().getMethod("setAllowed", boolean.class).invoke(e, true);
                 if (SEEN.add("ok:" + action)) CitizenFix.LOGGER.info("Citizen Fix : WorldGuard autorise désormais « {} » (monture, siège ou pousse)", action);
-            } else if (SEEN.add("no:" + action)) {
-                CitizenFix.LOGGER.info("Citizen Fix : refus WorldGuard laissé tel quel pour « {} »", action);
+            } else {
+                if (SEEN.add("no:" + action)) CitizenFix.LOGGER.info("Citizen Fix : refus WorldGuard laissé tel quel pour « {} »", action);
+                MouchardDragon.refusWorldGuard(e, action);
             }
         } catch (Throwable t) {
             if (SEEN.add("err")) CitizenFix.LOGGER.warn("Citizen Fix : erreur sur une décision WorldGuard", t);
@@ -153,7 +154,7 @@ final class WorldGuardCompat {
         return false;
     }
 
-    private static boolean isDragon(Entity en) {
+    static boolean isDragon(Entity en) {
         ResourceLocation id = BuiltInRegistries.ENTITY_TYPE.getKey(en.getType());
         return id.getNamespace().equals("bookofdragons") || id.getPath().contains("dragon");
     }
@@ -164,7 +165,7 @@ final class WorldGuardCompat {
         return p.contains("seat") || p.contains("chair") || p.contains("bench") || p.contains("stool");
     }
 
-    private static Object call(Object o, String method) {
+    static Object call(Object o, String method) {
         if (o == null) return null;
         try {
             Method m = o.getClass().getMethod(method);

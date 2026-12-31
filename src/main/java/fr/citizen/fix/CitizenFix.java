@@ -23,6 +23,7 @@ public final class CitizenFix {
             ConnexionLente.init();
             MemoireServeur.init();
             SansLivreArs.init();
+            MouchardDragon.init();
         }
         LOGGER.info("Citizen Fix chargé (combos Epic Fight, /debloquer, montures/sièges/arbres malgré WorldGuard, connexions lentes, mémoire du serveur, sans livre d'Ars Nouveau).");
     }
