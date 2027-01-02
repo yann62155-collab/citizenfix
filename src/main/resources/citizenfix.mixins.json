@@ -7,7 +7,10 @@
     "EpicFightComboAttacksMixin",
     "EntityFiniteMotionMixin",
     "KeepAliveTimeoutMixin",
-    "LoginTimeoutMixin"
+    "LoginTimeoutMixin",
+    "FrameEncoderMixin",
+    "FrameDecoderMixin",
+    "DecompressionMixin"
   ],
   "injectors": {
     "defaultRequire": 0
