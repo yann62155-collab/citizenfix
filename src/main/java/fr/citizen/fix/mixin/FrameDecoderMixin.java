@@ -9,7 +9,13 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 /** Réception : accepte les messages de plus de 2 Mo (longueur lue sur 4 octets au lieu de 3). */
 @Mixin(Varint21FrameDecoder.class)
 public abstract class FrameDecoderMixin {
-    @ModifyConstant(method = {"copyVarint", "decode", "<init>"}, constant = @Constant(intValue = 3))
+    /** copyVarint est une méthode statique : la lecture de la longueur s'arrête après 4 octets au lieu de 3. */
+    @ModifyConstant(method = "copyVarint", constant = @Constant(intValue = 3))
+    private static int citizenfix$octetsLongueurLecture(int original) {
+        return GrosPaquets.OCTETS_LONGUEUR;
+    }
+
+    @ModifyConstant(method = {"decode", "<init>"}, constant = @Constant(intValue = 3))
     private int citizenfix$octetsLongueur(int original) {
         return GrosPaquets.OCTETS_LONGUEUR;
     }
